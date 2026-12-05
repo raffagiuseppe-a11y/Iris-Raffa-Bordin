@@ -283,6 +283,46 @@ const THEMES = (() => {
 })();
 
 /* ═══════════════════════════════════════
+   FRASE DEL GIORNO — ciclo senza ripetizioni (v11)
+   Ogni frase esce una sola volta ogni THEMES.length giorni, con ordine
+   mescolato in modo deterministico: stessa frase su tutti i dispositivi,
+   nessun dato da salvare. Giorno 0 = IRIS_EPOCH.
+   NB: se si aggiungono/tolgono frasi, l'ordine del ciclo in corso cambia.
+═══════════════════════════════════════ */
+const IRIS_EPOCH=Date.UTC(2026,11,5);            // 05/12/2026 = giorno 0
+const LEGACY_TODAY=127;                          // frase già mostrata il 05/12/2026 (vecchio algoritmo): resta quella
+const LEGACY_SEEN=[1,123,127,131,38,111,107,103]; // frasi uscite dal 26/11 al 05/12: nel primo ciclo vanno in fondo
+function dayIndex(iso){
+  const [y,m,d]=iso.split("-").map(Number);
+  return Math.round((Date.UTC(y,m-1,d)-IRIS_EPOCH)/86400000);
+}
+const _cycleCache={};
+function cycleOrder(c){
+  if(_cycleCache[c])return _cycleCache[c];
+  const N=THEMES.length;
+  let a=Array.from({length:N},(_,i)=>i);
+  const rng=seededRng(hashStr("iris-cycle-"+c));
+  for(let i=N-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  if(c===0){
+    const seen=new Set(LEGACY_SEEN);
+    const rest=a.filter(i=>i!==LEGACY_TODAY);
+    a=[LEGACY_TODAY].concat(rest.filter(i=>!seen.has(i)),rest.filter(i=>seen.has(i)));
+  }
+  if(c>0){
+    const prevLast=cycleOrder(c-1)[N-1];
+    if(a[0]===prevLast){[a[0],a[1]]=[a[1],a[0]];}   // niente ripetizione a cavallo tra due cicli
+  }
+  return _cycleCache[c]=a;
+}
+function themeOfDay(iso){
+  const N=THEMES.length;
+  const idx=dayIndex(iso);
+  const c=Math.floor(idx/N);
+  const pos=idx-c*N;
+  return THEMES[cycleOrder(c)[pos]];
+}
+
+/* ═══════════════════════════════════════
    CANVAS
 ═══════════════════════════════════════ */
 function paintStroke(ctx, color, rng, W, H){
@@ -453,7 +493,7 @@ function render(){
   const app=document.getElementById("app");
   const s=state;
   const today=todayStr();
-  const theme=THEMES[hashStr(today)%THEMES.length];
+  const theme=themeOfDay(today);
   const todayEntries=s.entries[today]||{};
   const totalDays=Object.keys(s.entries).length;
   const totalColors=Object.values(s.entries).reduce((a,d)=>a+Object.keys(d).length,0);
