@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>IRIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{min-height:100vh;background:#d4ead6;background-image:radial-gradient(ellipse at 30% 20%,#c2e0c5 0%,#d4ead6 55%,#bddbbf 100%);font-family:'Plus Jakarta Sans',sans-serif;color:#1a2e1c;display:flex;align-items:center;justify-content:center;padding:16px;}
+.card{background:rgba(240,250,241,0.85);backdrop-filter:blur(12px);border:1px solid #a8cfaa;border-radius:24px;padding:36px 28px;max-width:420px;width:100%;box-shadow:0 6px 36px rgba(60,100,64,0.14),0 1px 0 #ffffff60 inset;}
+.card-wide{max-width:480px;}
+.logo{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-0.03em;color:#1a2e1c;line-height:1.1;text-transform:uppercase;}
+.logo-sm{font-size:1.5rem;}
+.sub{font-size:.85rem;color:#5a7a5c;line-height:1.6;margin-bottom:20px;}
+.label{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:#7a9a7c;display:block;font-weight:500;margin-bottom:6px;}
+.date-str{font-size:.72rem;color:#7a9a7c;letter-spacing:.12em;text-transform:uppercase;font-weight:500;margin-bottom:16px;}
+.btn{width:100%;background:#2d5a30;color:#f0f7f0;border:none;border-radius:14px;padding:14px;font-size:.9rem;font-weight:600;cursor:pointer;font-family:'Syne',sans-serif;letter-spacing:.04em;text-transform:uppercase;margin-top:8px;}
+.btn:active{opacity:.85;}
+.ghost-btn{background:rgba(255,255,255,0.5);color:#3d6b40;border:1px solid #a8cfaa;border-radius:14px;padding:12px 20px;font-size:.82rem;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
+.back-btn{background:transparent;border:none;color:#7a9a7c;font-size:.78rem;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:24px;display:inline-block;padding:0;}
+.theme-block{background:rgba(255,255,255,0.45);border:1px solid #c8e0ca;border-radius:16px;padding:18px 16px;margin-bottom:20px;text-align:center;}
+.member-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:20px;}
+.member-btn{background:rgba(255,255,255,0.55);border:1px solid #b8d8ba;border-radius:14px;padding:16px 10px;color:#1a2e1c;font-size:.88rem;font-weight:500;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;text-align:center;line-height:1.4;}
+.member-btn:active{opacity:.8;}
+.stats-row{display:flex;gap:12px;}
+.stat{text-align:center;flex:1;background:rgba(255,255,255,0.5);border-radius:12px;padding:12px 8px;border:1px solid #c8e0ca;}
+.stat-num{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:800;color:#2d5a30;display:block;line-height:1;letter-spacing:-.04em;}
+.stat-label{font-size:.62rem;color:#7a9a7c;letter-spacing:.12em;text-transform:uppercase;font-weight:500;}
+.palette7{display:flex;gap:6px;justify-content:center;margin:0 -12px 24px;align-items:flex-end;}
+.swatch{border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.4);transition:all .2s;outline:none;flex-shrink:0;}
+.swatch.active{border:3px solid #1a2e1c;transform:scale(1.2) translateY(-5px);}
+.canvas-wrap{width:100%;border-radius:16px;overflow:hidden;display:block;margin:12px auto;box-shadow:0 4px 24px rgba(60,100,64,.12);background:#0d0d14;min-height:200px;}
+.share-box{margin-top:14px;background:rgba(45,90,48,.07);border:1px solid #a8cfaa;border-radius:12px;padding:10px 14px;font-size:.72rem;color:#5a7a5c;line-height:1.5;text-align:center;}
+.flex-row{display:flex;gap:10px;}
+.spinner{width:32px;height:32px;border-radius:50%;border:2px solid #a8cfaa;border-top-color:#2d5a30;animation:spin .8s linear infinite;margin:0 auto;}
+@keyframes spin{to{transform:rotate(360deg)}}
+input[type=range]{width:100%;accent-color:#2d5a30;cursor:pointer;}
+.evo-box{margin-bottom:20px;background:rgba(255,255,255,.45);border:1px solid #c8e0ca;border-radius:14px;padding:14px 16px;}
+.dot{width:10px;height:10px;border-radius:50%;margin:0 auto 5px;}
+.today-dots{display:flex;gap:4px;justify-content:center;margin-top:8px;}
+.today-dot{width:7px;height:7px;border-radius:50%;transition:all .3s;}
+.preview-dots{display:flex;gap:4px;justify-content:center;margin-top:12px;}
+.preview-dot{width:18px;height:18px;border-radius:50%;opacity:.85;}
+#app{width:100%;}
+</style>
+</head>
+<body>
+<div id="app"><div class="card" style="text-align:center"><div class="spinner"></div></div></div>
+
+<script>
+const MEMBERS=["Yeppe","Gaiuttula","Miky","Zovetta","Pop"];
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+function seededRng(seed){
+  let s=seed|1;
+  return()=>{s=Math.imul(s^(s>>>15),s|1);s^=s+Math.imul(s^(s>>>7),s|61);return((s^(s>>>14))>>>0)/4294967296;};
+}
+function hashStr(str){
+  let h=0x811c9dc5;
+  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193);}
+  return h>>>0;
+}
+function todayStr(){
+  const d=new Date();
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,'0');
+  const day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function fmtDate(iso){return new Date(iso+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});}
+function colorLuminance(col){
+  if(!col)return 128;
+  if(col.startsWith("hsl")){const m=col.match(/hsl\([\d.]+,[\d.]+%,([\d.]+)%\)/);return m?parseFloat(m[1])*2.55:128;}
+  return 0.299*parseInt(col.slice(1,3),16)+0.587*parseInt(col.slice(3,5),16)+0.114*parseInt(col.slice(5,7),16);
+}
+
+/* ═══════════════════════════════════════
+   FIREBASE
+═══════════════════════════════════════ */
+const DB="https://iris---rb-default-rtdb.europe-west1.firebasedatabase.app";
+async function fbGet(path){const r=await fetch(`${DB}/${path}.json`);if(!r.ok)throw new Error("fbGet");return r.json();}
+async function fbSet(path,data){const r=await fetch(`${DB}/${path}.json`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});if(!r.ok)throw new Error("fbSet");return r.json();}
+
+/* ═══════════════════════════════════════
+   DATA
+═══════════════════════════════════════ */
+const THEMES = (() => {
+  const G = (h, s=68) => [90,78,66,54,42,30,18].map(l=>`hsl(${h},${s}%,${l}%)`);
+
+
+          const T = [
+    // === IRIS v10: + 20 citazioni da "Stranger Things" (Netflix), 183 frasi totali ===
+    ["«Non dovresti mai fare cose che non vuoi fare solo perché te lo dicono gli altri.» — Jonathan Byers (Stagione 1) (Fonte: Stranger Things)","💭",G(50)],
+    ["«Che cosa temi dunque, signora?», egli domandò. «Una gabbia», ella rispose. «Rimanere chiusa dietro le sbarre finché il tempo e l'età ne avranno fatto un'abitudine, e ogni possibilità di compiere grandi azioni sarà per sempre scomparsa.» (Éowyn a Aragorn) (Fonte: Il Signore degli Anelli)","🤔",G(28)],
+    ["«Un Lannister paga sempre i suoi debiti.» — Tyrion Lannister (Fonte: Trono di Spade)","✨",G(0)],
+    ["Amy: Potremmo mettere via i cellulari e parlare come dei normali esseri umani? / Sheldon: Potremmo, ma grazie a Steve Jobs non dobbiamo farlo. (Fonte: Big Bang Theory)","🎯",G(220)],
+    ["«Non abbiamo scambiato vite, Capitano.» — Visione (Fonte: Marvel)","💡",G(290)],
+    ["«Io sono Groot.» — Groot (Fonte: Marvel)","🌟",G(340)],
+    ["«Il re del Nord!» — Grande Jon Umber (Fonte: Trono di Spade)","🔥",G(200)],
+    ["«C'è una sola cosa che diciamo alla Morte: non oggi.» — Syrio Forel (Fonte: Trono di Spade)","💫",G(130)],
+    ["«Noi siamo Venom.» — Eddie Brock / Venom (Fonte: Marvel)","🎨",G(50)],
+    ["«Tu non sai niente, Jon Snow.» — Ygritte (Fonte: Trono di Spade)","🚀",G(28)],
+    ["«I veri eroi non esistono. Il mondo è pieno di persone che fanno del loro meglio.» — Jaime Lannister (Fonte: Trono di Spade)","💭",G(0)],
+    ["«Leonard... vedi, i Transformers ci insegnano che le cose non sono necessariamente come sembrano, sai, come il fatto che un camion potrebbe essere un robot alieno, o che qualcuno che vive una relazione sentimentale potrebbe provare cose diverse da quelle che manifesta, o una normale conversazione sui Transformers potrebbe riguardare in realtà...» (Fonte: Big Bang Theory)","🤔",G(220)],
+    ["«Uno: scherzo di rado. E due: quando lo faccio concludo sempre con la parola \"Bazinga\".» (Fonte: Big Bang Theory)","✨",G(290)],
+    ["«Fammi andare. Va tutto bene.» — Natasha Romanoff (Fonte: Marvel)","🎯",G(340)],
+    ["Sheldon: Ma tu hai mai pagato una cena? / Penny: Non con i soldi. (Fonte: Big Bang Theory)","💡",G(200)],
+    ["«Linguaggio!» — Steve Rogers (Fonte: Marvel)","🌟",G(130)],
+    ["«Siamo i Guardiani della Galassia, stronzo.» — Peter Quill / Star-Lord (Fonte: Marvel)","🔥",G(50)],
+    ["«Non è mai troppo tardi per essere chi avresti potuto essere.» — Visione (Fonte: Marvel)","💫",G(28)],
+    ["«In fondo, siamo tutti solo storie.» — Tyrion Lannister (Fonte: Trono di Spade)","🎨",G(0)],
+    ["«Quando cade la neve e soffiano i venti bianchi, il lupo solitario muore, ma il branco sopravvive.» — Ned Stark / Sansa Stark (Fonte: Trono di Spade)","🚀",G(220)],
+    ["«Le scelte più difficili richiedono le volontà più forti.» — Thanos (Fonte: Marvel)","💭",G(290)],
+    ["Non tocca a noi scegliere. Tutto ciò che possiamo decidere è come disporre del tempo che ci è dato. (Gandalf) (Fonte: Il Signore degli Anelli)","🤔",G(340)],
+    ["«L'uomo che pronuncia la sentenza dovrebbe essere colui che cala la spada.» — Ned Stark (Fonte: Trono di Spade)","✨",G(200)],
+    ["«In un universo così vasto, siamo fortunati ad averci trovati.» — Peter Quill (Fonte: Marvel)","🎯",G(130)],
+    ["«Non sono una principessa, sono una Khaleesi.» — Daenerys Targaryen (Fonte: Trono di Spade)","💡",G(50)],
+    ["«Non poteva vivere con il proprio fallimento. E dove vi ha condotto? Di nuovo da me.» — Thanos (Fonte: Marvel)","🌟",G(28)],
+    ["«Sono con te fino alla fine della corsa.» — Bucky Barnes & Steve Rogers (Fonte: Marvel)","🔥",G(0)],
+    ["«Valar Dohaeris.» (Tutti gli uomini devono servire.) — Jaqen H'ghar / Arya Stark (Fonte: Trono di Spade)","💫",G(220)],
+    ["Leonard: Che cosa vuoi? / Sheldon: Ho preparato un tè. / Leonard: Non lo voglio grazie. / Sheldon: Non ho mica detto che era tuo. Questo è il mio tè. / Leonard: E allora perché me ne hai parlato? / Sheldon: Come avvio di conversazione. / Leonard: Una conversazione non si comincia così. / Sheldon: Non di meno adesso conversiamo. Scacco... (Fonte: Big Bang Theory)","🎨",G(290)],
+    ["Penny: Ciao, vuoi fare yoga con me? / Leonard: Fammi prendere prima un caffè e poi avrò la forza sufficiente per dirti quanto non mi va di farlo. (Fonte: Big Bang Theory)","🚀",G(340)],
+    ["«L'inverno è arrivato per Casa Frey.» — Arya Stark (Fonte: Trono di Spade)","💭",G(200)],
+    ["È il lavoro mai incominciato che impieghi più tempo a finire. (Samvise, riportando un detto del Gaffiere) (Fonte: Il Signore degli Anelli)","🤔",G(130)],
+    ["«Wakanda per sempre!» — T'Challa / Black Panther (Fonte: Marvel)","✨",G(50)],
+    ["«Un uomo può essere coraggioso solo quando ha paura.» — Ned Stark (Fonte: Trono di Spade)","🎯",G(28)],
+    ["«Il leone non si preoccupa dell'opinione delle pecore.» — Tywin Lannister (Fonte: Trono di Spade)","💡",G(0)],
+    ["«Io sono ineluttabile.» — Thanos (Fonte: Marvel)","🌟",G(220)],
+    ["«Sartre ha detto: \"L'inferno sono gli altri\". È stata la mia prima cotta.» — Mercoledì Addams (Fonte: Mercoledì)","🔥",G(290)],
+    ["\"Mai\" è una parola troppo lunga persino per me. (Barbalbero) (Fonte: Il Signore degli Anelli)","💫",G(340)],
+    ["«Parte del viaggio è la fine.» — Tony Stark (Fonte: Marvel)","🎨",G(200)],
+    ["Sheldon: Perché piangi? / Penny: Perché sono stupida. / Sheldon: Non è un motivo valido per piangere. Si piange quando si è tristi; ad esempio io piango perché gli altri sono stupidi e questo mi rende triste. (Fonte: Big Bang Theory)","🚀",G(130)],
+    ["Tale è il corso degli eventi che muovono le ruote del mondo, che sono spesso le piccole mani ad agire per necessità, mentre gli occhi dei grandi sono rivolti altrove. (Elrond) (Fonte: Il Signore degli Anelli)","💭",G(50)],
+    ["«Il mio segreto è che sono sempre arrabbiato.» — Bruce Banner / Hulk (Fonte: Marvel)","🤔",G(28)],
+    ["«L'amore è la morte del dovere.» — Maestro Aemon Targaryen (Fonte: Trono di Spade)","✨",G(0)],
+    ["«Per gli umani il miglior organismo con cui fondersi è precisamente il lichene. In questo modo saremmo umani, funghi e anche alghe. Tripla minaccia. Come l'insalata ai tre fagioli.» (Fonte: Big Bang Theory)","🎯",G(220)],
+    ["Sheldon: La fisica quantistica mi manda in estasi. / Leonard: Si? Mi fa piacere. / Sheldon: È come guardare l'universo senza veli. (Fonte: Big Bang Theory)","💡",G(290)],
+    ["Leonard: Ho deciso: con lei ho chiuso. Ho il mio lavoro, un giorno vincerò il premio Nobel e poi morirò solo. / Sheldon: Perché dici queste cose? Non morirai mai solo. / Leonard: Grazie, Sheldon. Sei un vero amico. / Sheldon: Così come non vincerai il Nobel! (Fonte: Big Bang Theory)","🌟",G(340)],
+    ["«Non importa cosa succede, noi ci saremo sempre l'uno per l'altro. È una promessa.» — Mike Wheeler (Stagione 2) (Fonte: Stranger Things)","🔥",G(200)],
+    ["«È un amico di lavoro!» — Thor (Fonte: Marvel)","💫",G(130)],
+    ["«Bruciateli tutti!» — Aerys II Targaryen (Il Re Folle) (Fonte: Trono di Spade)","🎨",G(50)],
+    ["Sheldon: Penny mi serve la tua opinione su un argomento di semiotica. / Penny: Non faccio giardinaggio... (Fonte: Big Bang Theory)","🚀",G(28)],
+    ["«La paura è una cosa normale, ma non deve decidere chi siamo.» — Nancy Wheeler (Stagione 4) (Fonte: Stranger Things)","💭",G(0)],
+    ["Il mondo è davvero pieno di pericoli, e vi sono molti posti oscuri; ma si trovano ancora delle cose belle, e nonostante che l'amore sia ovunque mescolato al dolore, esso cresce forse più forte. (Haldir) (Fonte: Il Signore degli Anelli)","🤔",G(220)],
+    ["«Non credo nel paradiso o nell'inferno. Ma credo nella vendetta.» — Mercoledì Addams (Fonte: Mercoledì)","✨",G(290)],
+    ["Ebbene, cari amici, qui sulle rive del Mare finisce la nostra compagnia nella Terra di Mezzo. Andate in pace! Non dirò: \"Non piangete\", perché non tutte le lacrime sono un male. (Gandalf) (Fonte: Il Signore degli Anelli)","🎯",G(340)],
+    ["«Capito il riferimento!» — Steve Rogers (Fonte: Marvel)","💡",G(200)],
+    ["Penny: Sheldon tu cosa vuoi? / Sheldon: Io gradirei una cola light. / Penny: Puoi per favore ordinare un cocktail, devo fare pratica di miscelazione. / Sheldon: Come vuoi. Allora prenderò un virgin cuba libre. / Penny: Stai parlando di rum e cola senza il rum? / Sheldon: Esatto. / Penny: Quindi solo cola? / Sheldon: Esatto. (Fonte: Big Bang Theory)","🌟",G(130)],
+    ["«La conoscenza è potere.» — Petyr Baelish / «Il potere è potere.» — Cersei Lannister (Fonte: Trono di Spade)","🔥",G(50)],
+    ["«Scegli la violenza.» — Cersei Lannister (Fonte: Trono di Spade)","💫",G(28)],
+    ["«Genio, miliardario, playboy, filantropo.» — Tony Stark (Fonte: Marvel)","🎨",G(0)],
+    ["«Il mondo è pieno di mostri, e nessuno ci proteggerà da loro se non noi stessi.» — Arya Stark (Fonte: Trono di Spade)","🚀",G(220)],
+    ["Sheldon: Amy, il contratto tra fidanzati non è stato ideato perché uno di noi possa ottenere ciò che vuole. / Amy: Tu lo usi per ottenere ciò che vuoi. / Sheldon: Io lo uso per ottenere ciò che è giusto. Il fatto che ciò che è giusto sia anche ciò che voglio, è solo una felice coincidenza. (Fonte: Big Bang Theory)","💭",G(290)],
+    ["«La misura di una persona, di un eroe, è quanto bene riesce a essere chi è.» — Frigga (Fonte: Marvel)","🤔",G(340)],
+    ["«La paura taglia più in profondità delle spade.» — Arya Stark / Syrio Forel (Fonte: Trono di Spade)","✨",G(200)],
+    ["«Se dovesse morire, un giorno, spero che il suo cadavere venga dato in pasto ai cani.» — Sansa Stark (Fonte: Trono di Spade)","🎯",G(130)],
+    ["«Noi abbiamo un Hulk.» — Tony Stark (Fonte: Marvel)","💡",G(50)],
+    ["Bernadette: A proposito di nuove carriere, come va con la materia oscura, Sheldon? / Sheldon: Ah, devo dire che questo è il periodo più eccitante della storia del settore. / Bernadette: Cosa sta succedendo? / Sheldon: Ho iniziato ad occuparmene. (Fonte: Big Bang Theory)","🌟",G(28)],
+    ["«Enid, su di me hai lasciato un segno indelebile. Ogni volta che nauseata vedrò un arcobaleno, o sentirò un'allegra canzone pop, penserò a te.» — Mercoledì Addams (Fonte: Mercoledì)","🔥",G(0)],
+    ["«Se dovrò trasformarmi in lupo, lo farò con i miei tempi e non con i tuoi.» — Enid Sinclair (Fonte: Mercoledì)","💫",G(220)],
+    ["«Stephen Hawking è un genio, in più parla come un robot. Un amico migliore non potrebbe esistere.» (Fonte: Big Bang Theory)","🎨",G(290)],
+    ["«Ho padroneggiato l'arte di stare così incredibilmente immobile da diventare invisibile all'occhio.» — Drax (Fonte: Marvel)","🚀",G(340)],
+    ["«Siamo entrati nell'endgame ora.» — Doctor Strange (Fonte: Marvel)","💭",G(200)],
+    ["Non rivolgerti agli Elfi per un consiglio, perché ti diranno sia no che sì. (Frodo a Gildor) (Fonte: Il Signore degli Anelli)","🤔",G(130)],
+    ["«Il Nord non dimentica.» — Lyanna Mormont (Fonte: Trono di Spade)","✨",G(50)],
+    ["Penny: Insomma, come ti va la vita. / Sheldon: Be', la mia esistenza è un continuum, quindi sono ogni momento ciò che sono stato, in un periodo di tempo sottinteso. (Fonte: Big Bang Theory)","🎯",G(28)],
+    ["«Una cosa non è bella perché dura.» — Visione (Fonte: Marvel)","💡",G(0)],
+    ["«Lasciate un lupo vivo e le pecore non saranno mai al sicuro.» — Arya Stark (Fonte: Trono di Spade)","🌟",G(220)],
+    ["La Missione è compiuta, e tutto è passato. Sono felice che tu sia qui con me. Qui, alla fine di ogni cosa, Sam. (Frodo) (Fonte: Il Signore degli Anelli)","🔥",G(290)],
+    ["Che tu possa sempre apparire dove più c'è bisogno di te e meno ci si aspetta di vederti! (Fonte: Lo Hobbit)","💫",G(340)],
+    ["«Ho tre regole: non toccare i miei capelli, non toccare la mia mazza e non far arrabbiare i ragazzi.» — Steve Harrington (Stagione 2 / 3) (Fonte: Stranger Things)","🎨",G(200)],
+    ["Molti tra i vivi meritano la morte. E parecchi che sono morti avrebbero meritato la vita. Sei forse tu in grado di dargliela? E allora non essere troppo generoso nel distribuire la morte nei tuoi giudizi: sappi che nemmeno i più saggi possono vedere tutte le conseguenze. (Gandalf) (Fonte: Il Signore degli Anelli)","🚀",G(130)],
+    ["Sheldon: Buongiorno Penny. / Penny: Ti sono spuntati gli occhi sulla nuca? / Sheldon: Quando a scuola vieni pestato un giorno sì e l'altro anche, l'istinto di sopravvivenza ti fa sviluppare un udito estremamente sensibile. E soprattutto se per essere pestati basta iniziare una frase con le parole \"statisticamente parlando\". (Fonte: Big Bang Theory)","💭",G(50)],
+    ["«Sono la spada nell'oscurità. Sono la sentinella sulle mura.» — Giuramento dei Guardiani della Notte (Fonte: Trono di Spade)","🤔",G(28)],
+    ["«Non è facile essere ubriachi tutto il tempo. Se fosse facile, lo farebbero tutti.» — Tyrion Lannister (Fonte: Trono di Spade)","✨",G(0)],
+    ["Mai burlarsi di un drago vivo! (Fonte: Lo Hobbit)","🎯",G(220)],
+    ["«Non ci sono fili su di me.» — Ultron (Fonte: Marvel)","💡",G(290)],
+    ["«Portatemi Thanos!» — Thor (Fonte: Marvel)","🌟",G(340)],
+    ["«Quando giochi al gioco del trono, o vinci o muori. Non c'è una via di mezzo.» — Cersei Lannister (Fonte: Trono di Spade)","🔥",G(200)],
+    ["«Come diavolo fai a sapere cos'è un demogorgone ma non sai cosa sia un giradischi?» — Dustin Henderson (Stagione 1) (Fonte: Stranger Things)","💫",G(130)],
+    ["«Sono ancora qui.» — Max Mayfield (Stagione 4) (Fonte: Stranger Things)","🎨",G(50)],
+    ["Penny: Sheldon, sei un ragazzo intelligente. / Sheldon: Intelligente? Dovrei perdere 60 punti di QI per essere definito intelligente. (Fonte: Big Bang Theory)","🚀",G(28)],
+    ["«Non ho mai avuto una famiglia prima d'ora.» — Natasha Romanoff (Fonte: Marvel)","💭",G(0)],
+    ["«Fanculo il re.» — Sandor \"Il Mastino\" Clegane (Fonte: Trono di Spade)","🤔",G(220)],
+    ["«Le cose che faccio per amore.» — Jaime Lannister (Fonte: Trono di Spade)","✨",G(290)],
+    ["«Perché è Gamora?» — Drax (Fonte: Marvel)","🎯",G(340)],
+    ["«Non c'è nulla di più pericoloso di un uomo che non ha nulla da perdere.» — Brienne di Tarth (Fonte: Trono di Spade)","💡",G(200)],
+    ["«Dracarys.» — Daenerys Targaryen (Fonte: Trono di Spade)","🌟",G(130)],
+    ["«Gli amici non mentono.» — Undici (Stagione 1) (Fonte: Stranger Things)","🔥",G(50)],
+    ["«Il passato è già stato scritto. L'inchiostro è asciutto.» — Il Corvo a Tre Occhi (Fonte: Trono di Spade)","💫",G(28)],
+    ["«La morte è ciò che dà senso alla vita.» — L'Antico (Fonte: Marvel)","🎨",G(0)],
+    ["Howard: Pensavo che Facebook non ti piacesse più. / Sheldon: Non dire sciocchezze. Sono un estimatore di qualsiasi cosa provi a sostituire un contatto umano. (Fonte: Big Bang Theory)","🚀",G(220)],
+    ["«Che cosa unisce le persone? Gli eserciti? L'oro? Le bandiere? Le storie. Non c'è niente al mondo di più potente di una buona storia.» — Tyrion Lannister (Fonte: Trono di Spade)","💭",G(290)],
+    ["«Questa è musica!» — Eddie Munson, suonando \"Master of Puppets\" nel Sottosopra (Stagione 4) (Fonte: Stranger Things)","🤔",G(340)],
+    ["«Un uomo che deve dire \"Io sono il Re\" non è un vero re.» — Tywin Lannister (Fonte: Trono di Spade)","✨",G(200)],
+    ["«C'è un confine sottile tra uno sbaglio e un colpo di genio; purtroppo dovresti essere un genio per vederlo.» (Fonte: Big Bang Theory)","🎯",G(130)],
+    ["«Ma per favore, per il bene del tuo povero vecchio papà, lascia la porta aperta di tre dita.» — Jim Hopper (Lettera a Undici, Stagione 3) (Fonte: Stranger Things)","💡",G(50)],
+    ["«Il tempo dirà quanto ti amo.» — Tony Stark (Fonte: Marvel)","🌟",G(28)],
+    ["«Dottor Gablehauser, come lei sa, forse siamo partiti con il piede sbagliato quando le ho dato dell'idiota e volevo dirle che mi sono sbagliato nel farglielo notare...» (Fonte: Big Bang Theory)","🔥",G(0)],
+    ["«Tutti gli uomini devono morire, ma noi non siamo uomini.» — Daenerys Targaryen (Fonte: Trono di Spade)","💫",G(220)],
+    ["Sheldon: Allora, che colore vuoi essere? / Leonard: Beh, vorrei essere il verde, ma lo prendi sempre tu. / Sheldon: Ma no, non è vero. A me sta bene qualsiasi colore. Già, potrei essere una combinazione tra giallo e blu. / Leonard: Giallo e blu fanno il verde. / Sheldon: Bene, allora è deciso. (Fonte: Big Bang Theory)","🎨",G(290)],
+    ["«Io sono Iron Man.» — Tony Stark (Fonte: Marvel)","🚀",G(340)],
+    ["«Non voglio fermare la ruota. Voglio spezzare la ruota.» — Daenerys Targaryen (Fonte: Trono di Spade)","💭",G(200)],
+    ["«Ti amo 3000.» — Morgan Stark & Tony Stark (Fonte: Marvel)","🤔",G(130)],
+    ["«Io bevo e so cose.» — Tyrion Lannister (Fonte: Trono di Spade)","✨",G(50)],
+    ["Leonard: Che cos'è? / Sheldon: Thè. Quando una persona è turbata la consuetudine dice che una bevanda calda aiuta molto... Dai dai... Ti va di parlarne? / Leonard: No. / Sheldon: Che sollievo! \"Dai dai\" era tutto ciò che avevo... (Fonte: Big Bang Theory)","🎯",G(28)],
+    ["Il nemico è molto saggio, e soppesa ogni cosa con estrema accuratezza sulla bilancia della sua malvagità. Ma l'unica misura che conosce è il desiderio, desiderio di potere, ed egli giudica tutti i cuori alla stessa stregua. (Gandalf) (Fonte: Il Signore degli Anelli)","💡",G(0)],
+    ["«Hodor.» — Hodor (Fonte: Trono di Spade)","🌟",G(220)],
+    ["Poiché i consigli sono doni pericolosi, anche se scambiati fra saggi, e tutte le strade possono finire in un precipizio. (Gildor) (Fonte: Il Signore degli Anelli)","🔥",G(290)],
+    ["«Non un soldato perfetto, ma un uomo buono.» — Abraham Erskine (Fonte: Marvel)","💫",G(340)],
+    ["«Nessuna quantità di denaro ha mai comprato un secondo di tempo.» — Tony Stark (Fonte: Marvel)","🎨",G(200)],
+    ["«Trovo che i social media siano un vuoto risucchia-anime di affermazioni senza senso.» — Mercoledì Addams (Fonte: Mercoledì)","🚀",G(130)],
+    ["«Il caos non è una fossa. Il caos è una scala.» — Petyr \"Ditocorto\" Baelish (Fonte: Trono di Spade)","💭",G(50)],
+    ["Sheldon: Sai, io sono un fisico, ho una conoscenza basilare dell'intero universo e di tutto quello che contiene. / Penny: Chi sono i Radiohead? / Sheldon: Ho una conoscenza basilare di tutto ciò che è importante nell'universo. (Fonte: Big Bang Theory)","🤔",G(28)],
+    ["«Non seppellisco le asce di guerra, le affilo.» — Mercoledì Addams (Fonte: Mercoledì)","✨",G(0)],
+    ["Conosco la metà di voi soltanto a metà; e nutro, per meno della metà di voi, metà dell'affetto che meritate. (Bilbo) (Fonte: Il Signore degli Anelli)","🎯",G(220)],
+    ["«Quello è il culo d'America.» — Scott Lang / Ant-Man (Fonte: Marvel)","💡",G(290)],
+    ["«So di essere testarda, determinata e ossessiva. Ma queste sono tutte caratteristiche dei grandi scrittori. Sì, e dei serial killer: qual è il tuo punto?» — Mercoledì Addams (Fonte: Mercoledì)","🌟",G(340)],
+    ["«Stavo pensando di travestirmi da figlio illegittimo color caramello di Indiana Jones. Indiano Jones.» (Fonte: Big Bang Theory)","🔥",G(200)],
+    ["«La mente ha bisogno di libri come la spada ha bisogno della pietra per affilarla, se vuole mantenere il suo filo.» — Tyrion Lannister (Fonte: Trono di Spade)","💫",G(130)],
+    ["«L'inverno sta arrivando.» — Ned Stark (Fonte: Trono di Spade)","🎨",G(50)],
+    ["Mi auguri un buon giorno, o vuoi dire che è un buon giorno che mi piaccia o no? O che quest'oggi ti senti buono, o che è un giorno in cui si deve essere buoni? (Fonte: Lo Hobbit)","🚀",G(28)],
+    ["«Non sei tu che decidi chi vive e chi muore.» — Jon Snow (Fonte: Trono di Spade)","💭",G(0)],
+    ["«Dio gracile.» — Hulk (Fonte: Marvel)","🤔",G(220)],
+    ["«La vita non è una canzone, dolcezza. Un giorno potresti impararlo a tue spese.» — Petyr Baelish (Fonte: Trono di Spade)","✨",G(290)],
+    ["«Non puoi scrivere America senza Erica.» — Erica Sinclair (Stagione 3) (Fonte: Stranger Things)","🎯",G(340)],
+    ["«Un impero rovesciato dai suoi nemici può risorgere. Ma uno che si sgretola dall'interno... è morto per sempre.» — Helmut Zemo (Fonte: Marvel)","💡",G(200)],
+    ["«Non è colpa tua se non ti piacciono le ragazze.» — Mike Wheeler a Will (Stagione 3) (Fonte: Stranger Things)","🌟",G(130)],
+    ["«Sono andato a Cambridge, che era meravigliosa, non solo perché era un'ottima scuola ma perché è praticamente identica ad Hogwarts.» (Fonte: Big Bang Theory)","🔥",G(50)],
+    ["«La speranza è ciò che ci rende forti. È il motivo per cui siamo qui.» — Steve Rogers (Fonte: Marvel)","💫",G(28)],
+    ["«L'ingegneria è solamente il fratellino ritardato della fisica.» (Fonte: Big Bang Theory)","🎨",G(0)],
+    ["«Che cos'è il dolore, se non l'amore che persevera?» — Visione (Fonte: Marvel)","🚀",G(220)],
+    ["«Sarà anche stato tuo padre, ragazzo, ma non era il tuo papà.» — Yondu (Fonte: Marvel)","💭",G(290)],
+    ["«Non si tratta mai di noi.» — L'Antico (Fonte: Marvel)","🤔",G(340)],
+    ["«Ci sono due tipi di persone al mondo: chi chiama l'assistenza tecnica e chi sfotte quelli che chiamano l'assistenza tecnica.» (Fonte: Big Bang Theory)","✨",G(200)],
+    ["«La paura dell'altezza è illogica. La paura di cadere è tuttavia una cosa prudente ed evolutiva.» (Fonte: Big Bang Theory)","🎯",G(130)],
+    ["«Se non sei niente senza questo costume, allora non dovresti averlo.» — Tony Stark (Fonte: Marvel)","💡",G(50)],
+    ["«Non sei tu il mostro. Tu sei una supereroina.» — Mike Wheeler a Undici (Stagione 4) (Fonte: Stranger Things)","🌟",G(28)],
+    ["«Una ragazza è Arya Stark di Grande Inverno, e sto tornando a casa.» — Arya Stark (Fonte: Trono di Spade)","🔥",G(0)],
+    ["«La notte è oscura e piena di terrori.» — Melisandre (Fonte: Trono di Spade)","💫",G(220)],
+    ["«Non provare a tirare in ballo Einstein: ha fatto le sue scoperte quando nessuno sapeva niente, qualunque cosa era una grande scoperta.» (Fonte: Big Bang Theory)","🎨",G(290)],
+    ["«Valar Morghulis.» (Tutti gli uomini devono morire.) — Jaqen H'ghar / Arya Stark (Fonte: Trono di Spade)","🚀",G(340)],
+    ["Penny: Senti, ce l'hai un secondo. / Sheldon: Ce l'avevo ma è già passato. Che vuoi? (Fonte: Big Bang Theory)","💭",G(200)],
+    ["«Se entrambi diventiamo pazzi, allora diventeremo pazzi insieme, giusto?» — Mike Wheeler (Stagione 2) (Fonte: Stranger Things)","🤔",G(130)],
+    ["Sheldon: Che cosa ci fa quell'animale in casa nostra? / Leonard: Oh, tranquillo, è nel trasportino, non può uscire. / Sheldon: Ti dico solamente due parole: Jurassic Park. (Fonte: Big Bang Theory)","✨",G(50)],
+    ["«Sono gravato da un glorioso proposito.» — Loki (Fonte: Marvel)","🎯",G(28)],
+    ["«Non tutto può essere risolto con i pugni, Banner.» — Natasha Romanoff (Fonte: Marvel)","💡",G(0)],
+    ["«Posso farlo tutto il giorno.» — Steve Rogers (Fonte: Marvel)","🌟",G(220)],
+    ["«Non ci lasceremo mai.» — Wanda Maximoff (Fonte: Marvel)","🔥",G(290)],
+    ["«Ciò che è e ciò che dovrebbe essere sono raramente la stessa cosa.» — Doctor Strange (Fonte: Marvel)","💫",G(340)],
+    ["«Non sono un'eroina. Sono solo una ragazza.» — Sansa Stark (Fonte: Trono di Spade)","🎨",G(200)],
+    ["«A volte le persone non dicono quello che pensano davvero. Ma se guardi bene, lo capisci.» — Joyce Byers (Stagione 1) (Fonte: Stranger Things)","🚀",G(130)],
+    ["«Il potere risiede dove gli uomini credono che risieda. È un trucco, un'ombra sul muro. E un uomo molto piccolo può proiettare un'ombra molto grande.» — Lord Varys (Fonte: Trono di Spade)","💭",G(50)],
+    ["«Quando ti guardo mi vengono in mente queste emoticon: pala, corda, fossa.» — Mercoledì Addams (Fonte: Mercoledì)","🤔",G(28)],
+    ["Sheldon: Stavo analizzando la nostra bugia e penso che ci sia il serio rischio che Penny ci possa scoprire. / Leonard: Come? / Sheldon: Semplice. Se per caso dovesse andare sul sito di fisica, barra attività, barra appuntamenti, cliccare sui prossimi eventi, scorrere fino a seminari, scaricare il file pdf e cercare il seminario... (Fonte: Big Bang Theory)","✨",G(0)],
+    ["Sheldon: Non so quale colore abbia la solitudine. / Raj: Come? / Sheldon: E sì, il rosso è per la rabbia e il blu per la paura, il verde per la gelosia e il nero per la depressione. Potremmo assegnare un colore alla solitudine. / Raj: Se l'arancione è ancora libero, probabilmente è quello. (Fonte: Big Bang Theory)","🎯",G(220)],
+    ["«Le parole sono vento.» — Varys / Tyrion Lannister (Fonte: Trono di Spade)","💡",G(290)],
+    ["«Da un grande potere derivano grandi responsabilità.» — Zio Ben / Zia May (Fonte: Marvel)","🌟",G(340)],
+    ["«Vuoi saperlo? Sono sempre stato a favore dell'evoluzione, ma poi mi sono evoluto e adesso la trovo stupida.» (Fonte: Big Bang Theory)","🔥",G(200)],
+    ["«Anche la più piccola persona può cambiare il corso del futuro.» — Varys (Fonte: Trono di Spade)","💫",G(130)],
+    ["«Mi comporto come se non mi importasse se la gente mi detesta. In fondo, segretamente mi diverto.» — Mercoledì Addams (Fonte: Mercoledì)","🎨",G(50)],
+    ["«Signor Stark, non mi sento tanto bene.» — Peter Parker (Fonte: Marvel)","🚀",G(28)],
+    ["«Vendicatori... uniti!» — Steve Rogers / Captain America (Fonte: Marvel)","💭",G(0)],
+    ["«Quando sei diverso, a volte ti senti come un errore. Ma tu non lo sei.» — Will Byers (Stagione 4) (Fonte: Stranger Things)","🤔",G(220)],
+    ["«La mattina è per il caffè e la contemplazione.» — Jim Hopper (Stagione 1) (Fonte: Stranger Things)","✨",G(290)],
+    ["«Per tua informazione, non penso di essere migliore degli altri. Solo di essere migliore di te.» — Mercoledì Addams (Fonte: Mercoledì)","🎯",G(340)],
+    ["Leonard: Chi venderebbe una macchina del tempo a grandezza reale per 800 dollari? / Sheldon: In un diagramma di Venn sarebbe un individuo collocato nell'intersezione degli insiemi: \"Non voglio più la mia macchina del tempo\" e \"Mi servono 800 dollari\". (Fonte: Big Bang Theory)","💡",G(200)],
+    ["«Io non sono scappato stavolta, vero?» — Eddie Munson (Stagione 4) (Fonte: Stranger Things)","🌟",G(130)],
+    ["Sheldon: Amy è arrabbiata con me, ma non mi è ben chiaro il perché. / Penny: Ok, prima che si arrabbiasse stavate parlando? / Sheldon: Si. / Penny: Deve essere per questo. (Fonte: Big Bang Theory)","🔥",G(50)],
+    ["«Lascia sempre la porta aperta di sette centimetri.» — Jim Hopper (Stagione 2 / Lettera nella Stagione 3) (Fonte: Stranger Things)","💫",G(28)],
+    ["«Il compromesso dove puoi. Dove non puoi, non farlo.» — Peggy Carter / Sharon Carter (Fonte: Marvel)","🎨",G(0)],
+    ["«Bitchin'.» (Tosto.) — Undici (Stagione 2) (Fonte: Stranger Things)","🚀",G(220)],
+    ["«Nessuno normale ha mai realizzato qualcosa di significativo in questo mondo.» — Jonathan Byers (Stagione 1) (Fonte: Stranger Things)","💭",G(290)],
+    ["In un buco nel terreno viveva uno hobbit. Non era una caverna brutta, sporca, umida, piena di vermi e di trasudo fetido, e neanche una caverna arida, spoglia, sabbiosa, con dentro niente per sedersi o da mangiare: era una caverna hobbit, cioè comodissima. (Fonte: Lo Hobbit)","🤔",G(340)],
+    ["«Non dimenticare mai chi sei, perché di certo il mondo non lo dimenticherà. Trasformalo nella tua forza. Così non potrà mai essere la tua debolezza. Fanne la tua armatura, e non potrà mai essere usata per ferirti.» — Tyrion Lannister (Fonte: Trono di Spade)","✨",G(200)],
+  ];
+
+  return T.map(([q,emoji,pal]) => ({q,emoji,pal}));
+})();
+
+/* ═══════════════════════════════════════
+   FRASE DEL GIORNO — ciclo senza ripetizioni (v11)
+   Ogni frase esce una sola volta ogni THEMES.length giorni, con ordine
+   mescolato in modo deterministico: stessa frase su tutti i dispositivi,
+   nessun dato da salvare. Giorno 0 = IRIS_EPOCH.
+   NB: se si aggiungono/tolgono frasi, l'ordine del ciclo in corso cambia.
+═══════════════════════════════════════ */
+const IRIS_EPOCH=Date.UTC(2026,11,5);            // 05/12/2026 = giorno 0
+const LEGACY_TODAY=127;                          // frase già mostrata il 05/12/2026 (vecchio algoritmo): resta quella
+const LEGACY_SEEN=[1,123,127,131,38,111,107,103]; // frasi uscite dal 26/11 al 05/12: nel primo ciclo vanno in fondo
+function dayIndex(iso){
+  const [y,m,d]=iso.split("-").map(Number);
+  return Math.round((Date.UTC(y,m-1,d)-IRIS_EPOCH)/86400000);
+}
+const _cycleCache={};
+function cycleOrder(c){
+  if(_cycleCache[c])return _cycleCache[c];
+  const N=THEMES.length;
+  let a=Array.from({length:N},(_,i)=>i);
+  const rng=seededRng(hashStr("iris-cycle-"+c));
+  for(let i=N-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  if(c===0){
+    const seen=new Set(LEGACY_SEEN);
+    const rest=a.filter(i=>i!==LEGACY_TODAY);
+    a=[LEGACY_TODAY].concat(rest.filter(i=>!seen.has(i)),rest.filter(i=>seen.has(i)));
+  }
+  if(c>0){
+    const prevLast=cycleOrder(c-1)[N-1];
+    if(a[0]===prevLast){[a[0],a[1]]=[a[1],a[0]];}   // niente ripetizione a cavallo tra due cicli
+  }
+  return _cycleCache[c]=a;
+}
+function themeOfDay(iso){
+  const N=THEMES.length;
+  const idx=dayIndex(iso);
+  const c=Math.floor(idx/N);
+  const pos=idx-c*N;
+  return THEMES[cycleOrder(c)[pos]];
+}
+
+/* ═══════════════════════════════════════
+   CANVAS
+═══════════════════════════════════════ */
+function paintStroke(ctx, color, rng, W, H){
+  const bx=W*0.1+rng()*W*0.8;
+  const by=H*0.1+rng()*H*0.8;
+  const size=50+rng()*W*0.14;
+
+  // Fluid blob
+  for(let layer=0;layer<3;layer++){
+    const r=size*(1.4-layer*0.3);
+    // Cerchio con sfumatura che arriva a zero sul bordo: nessun bordo visibile in stampa
+    const outer=r*1.45;
+    const grad=ctx.createRadialGradient(bx,by,r*0.05,bx,by,outer);
+    grad.addColorStop(0,color);
+    grad.addColorStop(0.6,color);
+    grad.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.globalAlpha=0.20+rng()*0.25-layer*0.04;
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.arc(bx,by,outer,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  // Ribbon stroke
+  const numRibbons=1+Math.floor(rng()*2);
+  for(let rb=0;rb<numRibbons;rb++){
+    ctx.beginPath();
+    let rx=bx+(rng()-0.5)*size;
+    let ry=by+(rng()-0.5)*size;
+    ctx.moveTo(rx,ry);
+    for(let s=0;s<3+Math.floor(rng()*3);s++){
+      const cp1x=rx+(rng()-0.5)*size*1.5;
+      const cp1y=ry+(rng()-0.5)*size*1.5;
+      const cp2x=rx+(rng()-0.5)*size*1.5;
+      const cp2y=ry+(rng()-0.5)*size*1.5;
+      rx=bx+(rng()-0.5)*size*1.2;
+      ry=by+(rng()-0.5)*size*1.2;
+      ctx.bezierCurveTo(cp1x,cp1y,cp2x,cp2y,rx,ry);
+    }
+    ctx.globalAlpha=0.4+rng()*0.45;
+    ctx.strokeStyle=color;
+    ctx.lineWidth=2+rng()*10;
+    ctx.lineCap="round";
+    ctx.lineJoin="round";
+    ctx.stroke();
+  }
+
+  // Oval splats
+  const numBlobs=2+Math.floor(rng()*5);
+  for(let b=0;b<numBlobs;b++){
+    const sx=bx+(rng()-0.5)*size*2;
+    const sy=by+(rng()-0.5)*size*2;
+    const bw=4+rng()*size*0.35;
+    const bh=bw*(0.35+rng()*1.1);
+    ctx.save();
+    ctx.translate(sx,sy);
+    ctx.rotate(rng()*Math.PI*2);
+    ctx.globalAlpha=0.6+rng()*0.4;
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.ellipse(0,0,bw,bh,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Bright core
+  ctx.globalAlpha=0.85+rng()*0.15;
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.arc(bx+(rng()-0.5)*8,by+(rng()-0.5)*8,2+rng()*6,0,Math.PI*2);
+  ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+// Un unico quadro continuo: una pennellata per ogni colore depositato,
+// in ordine di data e di persona. Ogni pennellata usa un seme fisso
+// (data|persona), quindi il quadro non cambia quando si aggiungono colori.
+function drawArtwork(canvas, entries, upToDate=null, size=1200) {
+  const W=1200, H=1200;
+  canvas.width=size; canvas.height=size;
+  const ctx=canvas.getContext("2d");
+  ctx.setTransform(size/W,0,0,size/H,0,0); // disegno in coordinate base 1200, scalato alla dimensione richiesta
+
+  ctx.fillStyle="#0a0a0f";
+  ctx.fillRect(0,0,W,H);
+
+  const strokes=[];
+  Object.keys(entries).sort().filter(d=>!upToDate||d<=upToDate).forEach(date=>{
+    MEMBERS.forEach(m=>{
+      const c=entries[date]?.[m];
+      if(c) strokes.push({date,member:m,color:c});
+    });
+  });
+
+  strokes.forEach(st=>{
+    paintStroke(ctx, st.color, seededRng(hashStr(st.date+"|"+st.member)), W, H);
+  });
+
+  ctx.globalAlpha=0.18;
+  ctx.fillStyle="#ffffff";
+  ctx.font="700 22px sans-serif";
+  ctx.textAlign="center";
+  ctx.fillText("IRIS · "+strokes.length+" colori", W/2, H-10);
+  ctx.globalAlpha=1;
+}
+/* ═══════════════════════════════════════
+   APP STATE
+═══════════════════════════════════════ */
+let state={
+  screen:"loading",
+  entries:{},
+  activeMember:null,
+  picked:null,
+  pickedIdx:null,
+  flash:false,
+  evoDay:null,
+  fbStatus:"idle",
+  zoomedWeek:null,  // week key when a cell is tapped
+};
+
+function setState(patch){
+  Object.assign(state,patch);
+  render();
+}
+
+/* ═══════════════════════════════════════
+   FIREBASE OPS
+═══════════════════════════════════════ */
+// Solo i formati usati dalla palette: #rrggbb oppure hsl(h,s%,l%)
+const COLOR_RE=/^(#[0-9a-fA-F]{6}|hsl\([0-9]{1,3},[0-9]{1,3}%,[0-9]{1,3}%\))$/;
+// Tiene solo date valide, persone della lista e colori stringa di lunghezza ragionevole
+function sanitizeEntries(raw){
+  const out={};
+  Object.entries(raw||{}).forEach(([d,day])=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!day||typeof day!=="object") return;
+    Object.entries(day).forEach(([m,c])=>{
+      if(!MEMBERS.includes(m)||typeof c!=="string"||!COLOR_RE.test(c)) return;
+      (out[d]=out[d]||{})[m]=c;
+    });
+  });
+  return out;
+}
+async function loadEntries(){
+  state.fbStatus="loading";
+  try{
+    const data=await fbGet("iris_entries");
+    if(data===null){
+      state.raw=null;
+      state.entries={};
+      state.fbStatus="empty"; // Firebase vuoto — nessun colore ancora
+    } else if(typeof data==="object"){
+      state.raw=data;
+      state.entries=sanitizeEntries(data);
+      state.fbStatus="ok";
+    } else {
+      throw new Error("formato dati non valido");
+    }
+  }catch(e){
+    console.warn("Firebase load:",e);
+    state.fbStatus="error:"+e.message;
+  }
+}
+
+/* ═══════════════════════════════════════
+   RENDER
+═══════════════════════════════════════ */
+function render(){
+  const app=document.getElementById("app");
+  const s=state;
+  const today=todayStr();
+  const theme=themeOfDay(today);
+  const todayEntries=s.entries[today]||{};
+  const totalDays=Object.keys(s.entries).length;
+  const totalColors=Object.values(s.entries).reduce((a,d)=>a+Object.keys(d).length,0);
+  const isGrad=theme.pal[0].startsWith("hsl");
+  const sortedDates=Object.keys(s.entries).sort();
+
+  if(s.screen==="loading"){
+    app.innerHTML=`<div class="card" style="text-align:center"><div class="spinner"></div></div>`;
+    return;
+  }
+
+  if(s.screen==="home"){
+    const memberBtns=MEMBERS.map(m=>{
+      const done=todayEntries[m];
+      const dotHtml=done?`<div class="dot" style="background:${done};box-shadow:0 0 8px ${done}"></div>`:"";
+      return `<button class="member-btn" onclick="startCheckin('${m}')" style="background:${done?done+"22":"rgba(255,255,255,0.55)"};border-color:${done?done+"88":"#b8d8ba"}">${dotHtml}${m}</button>`;
+    }).join("");
+    const progressDots=MEMBERS.map(m=>{
+      const c=todayEntries[m];
+      return `<div class="today-dot" title="${m}" style="background:${c||"#b8d8ba"};${c?`box-shadow:0 0 6px ${c}`:""}"></div>`;
+    }).join("");
+    const previewDots=theme.pal.map(c=>`<div class="preview-dot" style="background:${c}"></div>`).join("");
+    app.innerHTML=`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px">
+          <div class="logo logo-sm">IRIS</div>
+          <div class="stats-row">
+            <div class="stat"><span class="stat-num">${totalDays}</span><span class="stat-label">giorni</span></div>
+            <div class="stat"><span class="stat-num">${totalColors}</span><span class="stat-label">colori</span></div>
+          </div>
+        </div>
+        <div class="date-str">${fmtDate(today)}</div>
+        <div class="theme-block">
+          <span style="font-size:2.2rem;display:block;margin-bottom:8px">${theme.emoji}</span>
+          <span style="font-family:'Syne',sans-serif;font-size:1.08rem;font-weight:700;color:#1a2e1c;line-height:1.3">"${theme.q}"</span>
+          <div class="preview-dots">${previewDots}</div>
+          <div style="margin-top:8px;font-size:.72rem;color:#7a9a7c">${Object.keys(todayEntries).length}/${MEMBERS.length} risposte oggi</div>
+          <div class="today-dots">${progressDots}</div>
+        </div>
+        <span class="label" style="margin-bottom:10px">Chi sei?</span>
+        <div class="member-grid">${memberBtns}</div>
+        <div class="flex-row" style="margin-top:4px">
+          <button class="ghost-btn" style="flex:1" onclick="goCanvas()">Vedi il quadro →</button>
+          <button class="ghost-btn" style="padding:12px 14px" onclick="loadAndRefresh()">↻</button>
+        </div>
+        <div class="share-box">📱 Salva questa pagina nei preferiti del telefono per aprirla ogni giorno</div>
+        <button onclick="setState({screen:'admin'})" style="background:none;border:none;color:#bbb;font-size:.65rem;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;width:100%;margin-top:8px;padding:4px">⚙ impostazioni</button>
+        ${s.fbStatus&&s.fbStatus.startsWith("error")?`
+          <div style="margin-top:10px;padding:12px 14px;background:#ffeaea;border:1px solid #f5c0c0;border-radius:12px;font-size:.75rem;color:#a03030;line-height:1.6">
+            ⚠️ <strong>Firebase non raggiungibile</strong><br>
+
+            Controlla la connessione e che le regole pubblicate siano quelle del file firebase_rules_iris.json.<br>
+            Non modificare le regole per far funzionare l'app.
+          </div>`:""}
+      </div>`;
+    return;
+  }
+
+  if(s.screen==="checkin"){
+    const alreadyDone=s.entries[today]?.[s.activeMember];
+    const lum=colorLuminance(s.flash&&s.picked?s.picked:"#d4ead6");
+    const textOnFlash=lum>155?"#1a2e1c":"#f0f7f0";
+    const bg=s.flash&&s.picked?s.picked:"#d4ead6";
+    document.body.style.background=bg;
+    const swatches=theme.pal.map((c,i)=>{
+      const active=s.pickedIdx===i;
+      const sz=active?42:34;
+      return `<button class="swatch${active?" active":""}" onclick="pickColor('${c}',${i})" style="width:${sz}px;height:${sz}px;background:${c};box-shadow:${active?`0 0 14px ${c},0 0 28px ${c}66`:`0 2px 6px rgba(0,0,0,.12)`}"></button>`;
+    }).join("");
+    const confirmHtml=s.picked&&!alreadyDone?`
+      <div style="text-align:center">
+        <div style="width:52px;height:52px;border-radius:50%;background:${s.picked};margin:0 auto 16px;box-shadow:0 0 28px ${s.picked}99"></div>
+        <button class="btn" onclick="submitColor()">Conferma</button>
+      </div>`:alreadyDone?`
+      <div style="text-align:center">
+        <div style="width:72px;height:72px;border-radius:50%;background:${alreadyDone};margin:0 auto 16px;box-shadow:0 0 40px ${alreadyDone}88"></div>
+        <p style="color:#7a9a7c;font-size:.82rem;margin-bottom:20px">Hai già scelto il tuo colore oggi.</p>
+        <button class="btn" onclick="goCanvas()">Vedi il quadro →</button>
+      </div>`:"";
+    const gradLabels=isGrad&&!alreadyDone?`<div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:.65rem;color:#7a9a7c;letter-spacing:.08em;text-transform:uppercase"><span>← poco</span><span>molto →</span></div>`:"";
+    app.innerHTML=`
+      <div class="card" style="background:${s.flash?"rgba(255,255,255,0.18)":"rgba(240,250,241,0.85)"};border:${s.flash?"none":"1px solid #a8cfaa"}">
+        <button class="back-btn" style="color:${s.flash?textOnFlash+"aa":"#7a9a7c"}" onclick="goHome()">← torna</button>
+        <div style="text-align:center;margin-bottom:24px">
+          <p style="font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:${s.flash?textOnFlash+"99":"#7a9a7c"};margin-bottom:4px;font-family:'Syne',sans-serif;font-weight:600">${s.activeMember}</p>
+          <div style="font-size:2.8rem;margin-bottom:10px;line-height:1">${theme.emoji}</div>
+          <h2 style="font-family:'Syne',sans-serif;font-size:1.45rem;font-weight:700;color:${s.flash?textOnFlash:"#1a2e1c"};line-height:1.25;letter-spacing:-.02em">${theme.q}</h2>
+        </div>
+        ${!alreadyDone?`${gradLabels}<div class="palette7">${swatches}</div>`:``}
+        ${confirmHtml}
+      </div>`;
+    return;
+  }
+
+  if(s.screen==="canvas"){
+    document.body.style.background="";
+    const displayDay=s.evoDay!==null?s.evoDay:sortedDates.length-1;
+    const displayDate=sortedDates[displayDay];
+    const colorsOfDay=displayDate&&s.entries[displayDate]?Object.entries(s.entries[displayDate]).map(([m,c])=>`
+      <div style="text-align:center">
+        <div style="width:28px;height:28px;border-radius:50%;background:${c};margin:0 auto 4px;box-shadow:0 0 10px ${c}88"></div>
+        <span style="font-size:.62rem;color:#7a9a7c">${m}</span>
+      </div>`).join(""):"";
+    const sliderHtml=sortedDates.length>1?`
+      <div class="evo-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span class="label" style="margin-bottom:0">Evoluzione</span>
+          <span style="font-size:.72rem;color:#5a7a5c;font-weight:500">${s.evoDay===null?"quadro completo":fmtDate(displayDate)}</span>
+        </div>
+        <input type="range" min="0" max="${sortedDates.length-1}" value="${s.evoDay===null?sortedDates.length-1:s.evoDay}" oninput="setEvo(this.value,${sortedDates.length-1})"/>
+        <div style="display:flex;justify-content:space-between;font-size:.62rem;color:#7a9a7c;margin-top:4px">
+          <span>giorno 1</span>
+          <button onclick="setEvo(${sortedDates.length-1},${sortedDates.length-1})" style="background:none;border:none;color:#2d5a30;font-size:.7rem;font-family:'Syne',sans-serif;font-weight:600;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;padding:0">${s.evoDay!==null?"→ completo":"✓ completo"}</button>
+          <span>oggi</span>
+        </div>
+      </div>`:"";
+    app.innerHTML=`
+      <div class="card card-wide">
+        <button class="back-btn" onclick="goHome()">← home</button>
+        <h2 class="logo" style="font-size:1.4rem;margin-bottom:4px">IRIS — il vostro quadro</h2>
+        <p class="sub">${totalDays>0?`${totalDays} ${totalDays===1?"giorno":"giorni"} · ${totalColors} colori depositati`:"Ancora nessun colore."}</p>
+        <canvas id="irisCanvas" class="canvas-wrap"></canvas>
+        ${sortedDates.length===0?`
+          <div style="text-align:center;padding:16px;background:rgba(255,255,255,0.4);border-radius:12px;margin-bottom:16px;border:1px solid #c8e0ca">
+            <div style="font-size:1.5rem;margin-bottom:8px">🌱</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:#2d5a30;letter-spacing:.04em;text-transform:uppercase">Nessun colore ancora</div>
+            <div style="font-size:.75rem;color:#7a9a7c;margin-top:6px">Torna alla home, scegli il tuo nome e aggiungi il primo colore!</div>
+          </div>`:""}
+        ${sliderHtml}
+        ${colorsOfDay?`<div style="margin-bottom:20px"><span class="label" style="margin-bottom:8px">${s.evoDay===null?(displayDate===today?"Colori di oggi":"Ultimo giorno registrato"):"Colori di quel giorno"}</span><div style="display:flex;gap:10px;flex-wrap:wrap">${colorsOfDay}</div></div>`:""}
+        <button class="btn" style="background:#3d6b41" onclick="exportArtwork()">Esporta immagine PNG</button>
+        <button class="btn" onclick="goHome()">+ Aggiungi colori</button>
+      </div>`;
+    // Draw after DOM update
+    requestAnimationFrame(()=>{
+      const canvas=document.getElementById("irisCanvas");
+      if(!canvas) return;
+      if(sortedDates.length===0) return;
+      const upTo=s.evoDay!==null?sortedDates[Math.min(s.evoDay,sortedDates.length-1)]:null;
+      drawArtwork(canvas,s.entries,upTo);
+
+    });
+    return;
+  }
+
+  // ── ADMIN / RESET ──
+  if(s.screen==="admin"){
+    app.innerHTML=`
+      <div class="card">
+        <button class="back-btn" onclick="setState({screen:'home'})">← home</button>
+        <h2 class="logo" style="font-size:1.3rem;margin-bottom:8px">Impostazioni</h2>
+        <p class="sub">Backup e reset dei dati.</p>
+        <div style="background:rgba(60,120,255,.06);border:1px solid #b8d8ff;border-radius:14px;padding:16px;margin-bottom:16px">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;color:#2060c0;margin-bottom:8px">Backup dei dati</div>
+          <p style="font-size:.78rem;color:#4080a0;line-height:1.5;margin-bottom:12px">Scarica un file JSON con tutti i colori salvati.</p>
+          <button onclick="downloadBackup()" style="width:100%;background:#2060c0;color:#fff;border:none;border-radius:12px;padding:12px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;letter-spacing:.04em;text-transform:uppercase">Scarica backup</button>
+        </div>
+      </div>`;
+    return;
+  }
+}
+
+/* ═══════════════════════════════════════
+   ACTIONS
+═══════════════════════════════════════ */
+let flashTimer=null;
+let saving=false;
+function cancelFlash(){ if(flashTimer){ clearTimeout(flashTimer); flashTimer=null; } }
+function startCheckin(member){
+  cancelFlash();
+  const today=todayStr();
+  const existing=state.entries[today]?.[member]||null;
+  setState({screen:"checkin",activeMember:member,picked:existing,pickedIdx:null,flash:false});
+}
+function pickColor(color,idx){setState({picked:color,pickedIdx:idx});}
+function goHome(){cancelFlash();document.body.style.background="";setState({screen:"home",flash:false});}
+function goCanvas(){cancelFlash();setState({screen:"canvas",evoDay:null});}
+function setEvo(val,max){
+  const v=parseInt(val);
+  setState({evoDay:v===max?null:v});
+}
+async function loadAndRefresh(){await loadEntries();render();}
+async function submitColor(){
+  const today=todayStr();
+  if(!state.picked||saving) return;
+  if(state.fbStatus!=="ok" && state.fbStatus!=="empty"){
+    alert("Non riesco a leggere il quadro dal database. Il colore NON è stato salvato. Ricarica la pagina e riprova.");
+    return;
+  }
+  const member=state.activeMember;
+  const color=state.picked;
+  const before=state.entries;
+  const ne={...state.entries};
+  ne[today]={...(ne[today]||{}),[member]:color};
+  state.flash=true;
+  state.entries=ne;
+  saving=true;
+  render();
+  try{
+    // Scrive solo questa persona in questo giorno, non l'intero database
+    await fbSet(`iris_entries/${today}/${member}`,color);
+    state.fbStatus="ok";
+  }catch(e){
+    console.error("Firebase save FAILED:",e);
+    state.entries=before;
+    state.flash=false;
+    render();
+    alert("Salvataggio non riuscito: il colore NON è stato registrato. Riprova.");
+    return;
+  }finally{
+    saving=false;
+  }
+  cancelFlash();
+  flashTimer=setTimeout(()=>{flashTimer=null;state.flash=false;setState({screen:"canvas",evoDay:null});},900);
+}
+
+/* ═══════════════════════════════════════
+   EXPORT IMMAGINE
+═══════════════════════════════════════ */
+// PNG 4096 x 4096 px: a 300 dpi circa 35 cm di lato (A3 quadrato e oltre).
+function exportArtwork(){
+  const upTo=state.evoDay!==null?Object.keys(state.entries).sort()[state.evoDay]:null;
+  const c=document.createElement("canvas");
+  drawArtwork(c,state.entries,upTo,4096);
+  c.toBlob(blob=>{
+    if(!blob){ alert("Esportazione non riuscita."); return; }
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download=`iris_quadro_${todayStr()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },"image/png");
+}
+
+/* ═══════════════════════════════════════
+   BACKUP
+═══════════════════════════════════════ */
+function downloadBackup(){
+  if(state.fbStatus!=="ok" && state.fbStatus!=="empty"){
+    alert("Il database non è stato letto: il backup non sarebbe affidabile. Ricarica la pagina e riprova.");
+    return;
+  }
+  const payload={exportedAt:new Date().toISOString(),iris_entries:state.raw??null};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`iris_backup_${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* ═══════════════════════════════════════
+   BOOT
+═══════════════════════════════════════ */
+(async()=>{
+  render(); // show spinner
+  await loadEntries();
+  setState({screen:"home"});
+})();
+</script>
+</body>
+</html>
